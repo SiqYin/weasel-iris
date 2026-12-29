@@ -10,9 +10,9 @@ if ($env:GITHUB_ACTIONS -ne 'true') {
   throw 'Run this test only on a disposable GitHub Actions runner.'
 }
 
-$tipWeasel = '0804:{A3F4CDED-B1E9-41EE-9CA6-7B4D0DE6CB0A}{3D02CAB6-2B8E-4781-BA20-1C9267529467}'
+$tipWeasel = '0804:{48B7D53A-6D28-4379-8FA7-9A45EB338734}{3989F10E-051C-4B24-978A-BC0EA6E10DC6}'
 $tipPinyin = '0804:{81D4E9C9-1D3B-41BC-9E6C-4B40BF79E35E}{FA550B04-5AD7-411F-A5AC-CA038EC515D7}'
-$registryPath = 'HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel'
+$registryPath = 'HKLM:\SOFTWARE\WOW6432Node\SiqYin\IrisWu'
 
 function Invoke-Setup([string]$Path, [string]$Arguments) {
   Write-Output ('Running: ' + $Path + ' ' + $Arguments)
@@ -53,7 +53,7 @@ try {
   }
 
   $installDirectory = (Get-ItemProperty $registryPath).WeaselRoot
-  $setup = Join-Path $installDirectory 'WeaselSetup.exe'
+  $setup = Join-Path $installDirectory 'IrisWuSetup.exe'
   # /i must replace system DLLs even though the previous TSF install remains.
   Remove-ItemProperty $registryPath -Name WeaselRoot
   Invoke-Setup $setup '/i'
@@ -102,7 +102,7 @@ try {
   $otherLayoutPath = 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layouts\E0FD0804'
   $preloadPath = 'HKCU:\Keyboard Layout\Preload'
   $substitutesPath = 'HKCU:\Keyboard Layout\Substitutes'
-  $files = @("$env:WINDIR\System32\weasel.ime", "$env:WINDIR\SysWOW64\weasel.ime")
+  $files = @("$env:WINDIR\System32\iriswu.ime", "$env:WINDIR\SysWOW64\iriswu.ime")
   foreach ($action in @('upgrade', 'uninstall')) {
     $createdPaths = @()
     $createdValues = @()
@@ -114,7 +114,7 @@ try {
       }
       New-Item -Path $layoutPath -Force | Out-Null
       $createdPaths += $layoutPath
-      New-ItemProperty -LiteralPath $layoutPath -Name 'Ime File' -Value 'weasel.ime' | Out-Null
+      New-ItemProperty -LiteralPath $layoutPath -Name 'Ime File' -Value 'iriswu.ime' | Out-Null
       New-Item -Path $otherLayoutPath -Force | Out-Null
       $createdPaths += $otherLayoutPath
       New-ItemProperty -LiteralPath $otherLayoutPath -Name 'Ime File' -Value 'other.ime' | Out-Null

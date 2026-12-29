@@ -3,48 +3,28 @@ name: CI
 on:
   push:
     branches:
-      - '*'
+      - main
     tags:
-      - '[0-9]+.*'
+      - 'v[0-9]+.*'
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  lint:
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout last commit
-        uses: actions/checkout@v5
-
-      - name: Install clang-format 18
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: |
-          wget https://apt.llvm.org/llvm-snapshot.gpg.key
-          sudo gpg --dearmor < llvm-snapshot.gpg.key > /usr/share/keyrings/llvm-archive-keyring.gpg
-          echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm-toolchain-jammy-18.list
-          sudo apt-get update
-          sudo apt-get install -y clang-format-18
-          sudo ln -sf /usr/bin/clang-format-18 /usr/local/bin/clang-format
-          clang-format --version
-
-      - name: Code style lint
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        shell: bash
-        run: ./clang-format.sh -i
-
   build:
-    needs: lint
     runs-on: windows-2022
     env:
       boost_version: 1.84.0
       BOOST_ROOT: ${{ github.workspace }}\deps\boost_1_84_0
       SDKVER: 10.0.19041.0
-    strategy:
-      matrix:
-        variant: [msbuild, xmake]
+      VERSION_MAJOR: 0
+      VERSION_MINOR: 1
+      VERSION_PATCH: 0
     steps:
-      - name: Checkout last commit
-        uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           submodules: true
           fetch-depth: 0
@@ -53,15 +33,15 @@ jobs:
         shell: bash
         run: |
           cp env.vs2022.bat env.bat
-          echo git_ref_name="$(git describe --always)" >> $GITHUB_ENV
+          echo "git_ref_name=$(git describe --always)" >> "$GITHUB_ENV"
 
       - name: Cache Boost
         id: cache-boost
-        uses: actions/cache@v5
+        uses: actions/cache@v4
         with:
           path: |
             ${{ env.BOOST_ROOT }}
-          key: ${{ runner.os }}-boost-${{ env.boost_version }}
+          key: ${{ runner.os }}-boost-${{ env.boost_version }}-v2
 
       - name: Install Boost
         if: steps.cache-boost.outputs.cache-hit != 'true'
@@ -75,45 +55,6 @@ jobs:
           arch: x64
           sdk: ${{ env.SDKVER }}
 
-      # bundled winsparkle v0.9.2 to disable auto open ReleaseNoteUrl in default browser
-      - name: cache bundled winsparkle
-        id: cache-winsparkle
-        uses: actions/cache@v5
-        with:
-          path: |
-            ${{ github.workspace }}\winsparkle\x64\Release\WinSparkle.dll
-            ${{ github.workspace }}\winsparkle\x64\Release\WinSparkle.lib
-            ${{ github.workspace }}\winsparkle\Release\WinSparkle.dll
-            ${{ github.workspace }}\winsparkle\Release\WinSparkle.lib
-          key: ${{ runner.os }}-winsparkle-v0.9.2-bundled
-          restore-keys: |
-            winsparkle-v0.9.2-bundled
-
-      - name: Build bundled winsparkle
-        if: steps.cache-winsparkle.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if (Test-Path winsparkle) { Remove-Item -Recurse -Force winsparkle }
-          # Clone winsparkle repo v0.9.2
-          git clone https://github.com/vslavik/winsparkle.git -b v0.9.2 --depth 1
-          cd winsparkle
-          git submodule update --init --recursive
-          copy ..\bundled_winsparkle.patch .
-          git apply bundled_winsparkle.patch
-          nuget restore
-          msbuild -m -t:Build -p:Configuration=Release -p:Platform=x64 WinSparkle.sln
-          msbuild -m -t:Build -p:Configuration=Release -p:Platform=Win32 WinSparkle.sln
-
-      - name: Install WinSparkle files
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          copy .\winsparkle\x64\Release\WinSparkle.dll .\output\
-          copy .\winsparkle\x64\Release\WinSparkle.lib .\lib64\
-          copy .\winsparkle\Release\WinSparkle.dll .\output\Win32\
-          copy .\winsparkle\Release\WinSparkle.lib .\lib\
-
       - name: Get Rime files
         shell: pwsh
         run: |
@@ -126,77 +67,137 @@ jobs:
           $ErrorActionPreference = 'Stop'
           .\build.bat data
 
-      - name: Setup xmake
-        if: matrix.variant == 'xmake'
-        uses: xmake-io/github-action-setup-xmake@v1
-
-      - name: Build Weasel
+      - name: Build IrisWu TSF & binaries
         shell: pwsh
-        id: build_weasel
         env:
-          RELEASE_BUILD: ${{ (github.repository == 'rime/weasel' && startsWith(github.ref, 'refs/tags/')) && '1' || '' }}
+          RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ('${{ matrix.variant }}' -eq 'msbuild') {
-            .\build.bat arm64 installer
-          } else {
-            .\xbuild.bat arm64 installer
+          .\build.bat arm64
+
+      - name: Sign binaries, build NSIS installer, sign installer & verify
+        shell: pwsh
+        env:
+          WIN_SIGN_CERT_BASE64: ${{ secrets.WIN_SIGN_CERT_BASE64 }}
+          WIN_SIGN_CERT_PWD: ${{ secrets.WIN_SIGN_CERT_PWD }}
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          RELEASE_BUILD: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'signtool.exe not found!' }
+          Write-Output "Using signtool: $signtool"
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'iris-sign.pfx'
+          $doSign = (-not [string]::IsNullOrWhiteSpace($env:WIN_SIGN_CERT_BASE64)) -and (-not [string]::IsNullOrWhiteSpace($env:WIN_SIGN_CERT_PWD))
+
+          function Sign-IrisFile([string]$Path) {
+            if (-not (Test-Path $Path)) { return }
+            $timestamps = @('http://timestamp.digicert.com', 'http://timestamp.sectigo.com')
+            foreach ($ts in $timestamps) {
+              & $signtool sign /fd SHA256 /f $pfxPath /p $env:WIN_SIGN_CERT_PWD /tr $ts /td SHA256 `
+                /d 'Iris Shanghainese Keyboard' /du 'https://github.com/SiqYin/weasel-iris' $Path
+              if ($LASTEXITCODE -eq 0) {
+                Write-Output "SIGNED: $Path (timestamp: $ts)"
+                return
+              }
+              Write-Warning "Timestamp $ts failed for $Path, trying fallback..."
+            }
+            throw "Failed to sign $Path"
+          }
+
+          function Verify-IrisSig([string]$Path) {
+            $sig = Get-AuthenticodeSignature -FilePath $Path
+            if ($null -eq $sig.SignerCertificate) {
+              throw "Missing signature on $Path"
+            }
+            if ($sig.SignerCertificate.Subject -notlike '*SiqYin*') {
+              throw "Unexpected signer subject on ${Path}: $($sig.SignerCertificate.Subject)"
+            }
+            if ($null -eq $sig.TimeStamperCertificate) {
+              throw "Missing RFC 3161 timestamp on $Path"
+            }
+            $sigInfo = & $signtool verify /pa /v $Path 2>&1 | Select-String -Pattern 'Digest Algorithm|Hash Algorithm' | Select-Object -First 2
+            Write-Output "VERIFIED: $Path | Status=$($sig.Status) | Subject=$($sig.SignerCertificate.Subject) | TSA=$($sig.TimeStamperCertificate.Subject)"
+          }
+
+          try {
+            if ($doSign) {
+              [System.IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WIN_SIGN_CERT_BASE64.Trim()))
+              $targets = @(
+                Get-ChildItem -Path '.\output\iriswu*.dll' -ErrorAction SilentlyContinue
+                Get-ChildItem -Path '.\output\IrisWu*.exe' -ErrorAction SilentlyContinue
+                Get-ChildItem -Path '.\output\Win32\IrisWu*.exe' -ErrorAction SilentlyContinue
+              )
+              if ($targets.Count -eq 0) { throw 'No built IrisWu binaries found to sign!' }
+              foreach ($f in $targets) { Sign-IrisFile $f.FullName }
+            } else {
+              Write-Warning 'WIN_SIGN_CERT_BASE64/WIN_SIGN_CERT_PWD not set; skipping Authenticode signing.'
+            }
+
+            # Compute version matching build.bat
+            $ver = "$env:VERSION_MAJOR.$env:VERSION_MINOR.$env:VERSION_PATCH"
+            $buildNum = 0
+            if ($env:RELEASE_BUILD -eq '1') {
+              $prodVer = "$ver.$buildNum"
+            } else {
+              $sha = (git rev-parse --short HEAD).Trim()
+              $prodVer = "$ver.$buildNum.$sha"
+            }
+            Write-Output "Building installer: WEASEL_VERSION=$ver WEASEL_BUILD=$buildNum PRODUCT_VERSION=$prodVer"
+            & "${env:ProgramFiles(x86)}\NSIS\Bin\makensis.exe" `
+              "/DWEASEL_VERSION=$ver" `
+              "/DWEASEL_BUILD=$buildNum" `
+              "/DPRODUCT_VERSION=$prodVer" `
+              output\install.nsi
+            if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+
+            $installer = Get-Item '.\output\archives\IrisWu-Windows-*-setup.exe' | Select-Object -First 1
+            if (-not $installer) { throw 'Installer EXE not found!' }
+
+            if ($doSign) {
+              Sign-IrisFile $installer.FullName
+              Verify-IrisSig $installer.FullName
+              foreach ($f in $targets) { Verify-IrisSig $f.FullName }
+            }
+            Write-Output "Installer ready: $($installer.FullName) ($($installer.Length) bytes)"
+          } finally {
+            if (Test-Path $pfxPath) { Remove-Item -Force $pfxPath }
           }
 
       - name: Test language profile helper
-        if: matrix.variant == 'msbuild'
         shell: powershell
         run: .\test\TestWeaselLanguageProfile.ps1
 
       - name: Test upgrade language settings
-        if: matrix.variant == 'msbuild'
         shell: powershell
         timeout-minutes: 5
         run: |
-          $installer = Get-Item .\output\archives\weasel*-installer.exe
+          $installer = Get-Item .\output\archives\IrisWu-Windows-*-setup.exe | Select-Object -First 1
           .\test\TestWeaselUpgrade.ps1 -Installer $installer.FullName
 
       - name: Compress Debug Symbols
-        if: matrix.variant == 'msbuild'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           output\7z.exe a -t7z "./output/archives/debug_symbols.7z" "output/*.pdb" -r
 
-      - name: Upload artifacts
-        if: matrix.variant == 'msbuild'
-        uses: actions/upload-artifact@v6
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: weasel-artifact-${{ env.git_ref_name }}
+          name: iriswu-windows-${{ env.git_ref_name }}
           if-no-files-found: error
           path: |
-            .\output\archives\weasel*.exe
+            .\output\archives\IrisWu-Windows-*-setup.exe
             .\output\archives\debug_symbols.7z
 
-      # Release-only steps (run on tags or master)
-      - name: Extract changelog
-        if: ${{ github.repository == 'rime/weasel' && startsWith(github.ref, 'refs/tags/') && matrix.variant == 'msbuild' }}
-        shell: pwsh
-        run: .\extract_changelog.ps1
-
-      - name: Create Nightly release
-        if: ${{ github.repository == 'rime/weasel' && github.ref == 'refs/heads/master' && matrix.variant == 'msbuild' }}
-        uses: 'marvinpinto/action-automatic-releases@latest'
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          automatic_release_tag: latest
-          prerelease: true
-          title: "Nightly Build"
-          files: |
-            ./output/archives/weasel*.exe
-            ./output/archives/debug_symbols.7z
-
-      - name: Release (stable)
-        if: ${{ github.repository == 'rime/weasel' && startsWith(github.ref, 'refs/tags/') && matrix.variant == 'msbuild' }}
+      - name: Publish GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
+          generate_release_notes: true
           files: |
-            ./output/archives/weasel*.exe
-            ./output/archives/debug_symbols.7z
-          body_path: ${{ github.workspace }}/RELEASE_CHANGELOG.md
+            .\output\archives\IrisWu-Windows-*-setup.exe
+            .\output\archives\debug_symbols.7z

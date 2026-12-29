@@ -353,13 +353,13 @@ if ($null -ne $response.assets -and $response.assets.Count -gt 0) {
         }
       } elseif ($use -eq "weasel") {
         if ([Environment]::Is64BitOperatingSystem) {
-          $registryPath = "HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel"
+          $registryPath = "HKLM:\SOFTWARE\WOW6432Node\SiqYin\IrisWu"
         } else {
-          $registryPath = "HKLM:\SOFTWARE\Rime\Weasel"
+          $registryPath = "HKLM:\SOFTWARE\SiqYin\IrisWu"
         }
         try {
           $weaselRoot = (Get-ItemProperty -Path $registryPath -ErrorAction Stop).'WeaselRoot'
-          $servercmd = Join-Path -Path $weaselRoot -ChildPath "WeaselServer.exe"
+          $servercmd = Join-Path -Path $weaselRoot -ChildPath "IrisWuServer.exe"
           KillWeaselServer
           $processName = "WeaselServer"
           $dllbit64 = Is64Bit

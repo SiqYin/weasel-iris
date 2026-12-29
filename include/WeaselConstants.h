@@ -1,8 +1,8 @@
 ﻿#pragma once
 
-#define WEASEL_CODE_NAME "Weasel"
-#define WEASEL_REG_KEY L"Software\\Rime\\Weasel"
-#define RIME_REG_KEY L"Software\\Rime"
+#define WEASEL_CODE_NAME "IrisWu"
+#define WEASEL_REG_KEY L"Software\\SiqYin\\IrisWu"
+#define RIME_REG_KEY L"Software\\SiqYin"
 
 #define STRINGIZE(x) #x
 #define VERSION_STR(x) STRINGIZE(x)

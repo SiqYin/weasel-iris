@@ -9,7 +9,7 @@ if exist env.bat call env.bat
 if not defined WEASEL_ROOT set WEASEL_ROOT=%CD%
 
 if not defined VERSION_MAJOR set VERSION_MAJOR=0
-if not defined VERSION_MINOR set VERSION_MINOR=18
+if not defined VERSION_MINOR set VERSION_MINOR=1
 if not defined VERSION_PATCH set VERSION_PATCH=0
 
 if not defined WEASEL_VERSION set WEASEL_VERSION=%VERSION_MAJOR%.%VERSION_MINOR%.%VERSION_PATCH%
@@ -27,8 +27,12 @@ if not defined RELEASE_BUILD (
       goto found_tag
     )
     :found_tag
-    for /f "delims=" %%i in ('git rev-list %LAST_TAG%..HEAD --count') do (
-      set WEASEL_BUILD=%%i
+    if defined LAST_TAG (
+      for /f "delims=" %%i in ('git rev-list %LAST_TAG%..HEAD --count') do (
+        set WEASEL_BUILD=%%i
+      )
+    ) else (
+      set WEASEL_BUILD=0
     )
     rem get short commmit id of head
     for /F %%i in ('git rev-parse --short HEAD') do (set PRODUCT_VERSION=%WEASEL_VERSION%.%WEASEL_BUILD%.%%i)
@@ -128,8 +132,8 @@ if %build_rime% == 0 (
 
 rem quit WeaselServer.exe before building
 cd /d %WEASEL_ROOT%
-if exist output\weaselserver.exe (
-  output\weaselserver.exe /q
+if exist output\IrisWuServer.exe (
+  output\IrisWuServer.exe /q
 )
 
 rem build booost
@@ -218,7 +222,7 @@ if %build_arm64% == 1 (
   if errorlevel 1 goto error
   popd
 
-  copy arm64x_wrapper\weaselARM64X.dll output
+  copy arm64x_wrapper\iriswuARM64X.dll output
   if errorlevel 1 goto error
 )
 

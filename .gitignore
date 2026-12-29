@@ -57,3 +57,12 @@ arm64x_wrapper/*.dll
 arm64x_wrapper/*.ime
 arm64x_wrapper/*.lib
 arm64x_wrapper/*.exp
+
+# IrisWu local binaries & secrets (NEVER commit!)
+/output/iriswu*.dll
+/output/IrisWu*.exe
+/output/Win32/IrisWu*.exe
+*.pfx
+*.p12
+*.snk
+*.cer

@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 
 $scriptPath = Join-Path $PSScriptRoot '..\WeaselSetup\WeaselLanguageProfile.ps1'
-$tipHans = '0804:{A3F4CDED-B1E9-41EE-9CA6-7B4D0DE6CB0A}{3D02CAB6-2B8E-4781-BA20-1C9267529467}'
-$tipHant = '0404:{A3F4CDED-B1E9-41EE-9CA6-7B4D0DE6CB0A}{3D02CAB6-2B8E-4781-BA20-1C9267529467}'
+$tipHans = '0804:{48B7D53A-6D28-4379-8FA7-9A45EB338734}{3989F10E-051C-4B24-978A-BC0EA6E10DC6}'
+$tipHant = '0404:{48B7D53A-6D28-4379-8FA7-9A45EB338734}{3989F10E-051C-4B24-978A-BC0EA6E10DC6}'
 
 . $scriptPath -Tip $tipHans -Library
 
@@ -172,7 +172,7 @@ Assert-Test ($testState.Languages.Count -eq 1) 'A missing Chinese language was c
 Assert-Test ($testState.Writes -eq 2) 'An English-only language list was written.'
 
 $layout = [pscustomobject]@{ PSChildName = 'E0FE0804'; PSPath = 'Registry::TestWeaselLayout' }
-$layout | Add-Member ScriptMethod GetValue { return 'weasel.ime' }
+$layout | Add-Member ScriptMethod GetValue { return 'iriswu.ime' }
 $testState = @{
   Languages = @((New-TestLanguage 'zh-CN' @('0804:E0FE0804')))
   Layouts = @($layout)
