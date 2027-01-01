@@ -570,6 +570,27 @@ int uninstall(bool silent) {
   retval +=
       uninstall_ime_file(L".dll", profile, silent, &register_text_service);
 
+  // 旧版（IMM/.ime 时代）遗留的 iriswu.ime 也要一并清理
+  retval += uninstall_ime_file(L".ime", profile, silent, nullptr);
+  if (!is_wow64()) {
+    // 64 位进程卸载时，补删 SysWOW64 下的 32 位副本
+    WCHAR syswow[MAX_PATH] = {0};
+    UINT n = GetSystemWow64DirectoryW(syswow, _countof(syswow));
+    if (n > 0 && n < _countof(syswow)) {
+      std::wstring base(syswow);
+      delete_file(base + L"\\iriswu.ime");
+      delete_file(base + L"\\iriswux64.ime");
+      delete_file(base + L"\\iriswuARM64.ime");
+      delete_file(base + L"\\iriswuARM.ime");
+    }
+    if (is_arm64_machine()) {
+      WCHAR sysarm32[MAX_PATH] = {0};
+      if (get_wow_arm32_system_dir(sysarm32, _countof(sysarm32)) > 0) {
+        delete_file(std::wstring(sysarm32) + L"\\iriswu.ime");
+      }
+    }
+  }
+
   // 清除注册信息
   RegDeleteKey(HKEY_LOCAL_MACHINE, WEASEL_REG_KEY);
   RegDeleteKey(HKEY_LOCAL_MACHINE, RIME_REG_KEY);
