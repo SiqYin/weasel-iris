@@ -25,7 +25,7 @@ Write-Output '-- plum: installing base packages'
 $env:plum_dir = 'plum'
 $env:rime_dir = 'output/data'
 $env:WSLENV   = 'plum_dir:rime_dir'
-bash plum/rime-install rime/prelude rime/essay rime/luna-pinyin rime/stroke
+bash plum/rime-install rime-prelude rime-essay rime-luna-pinyin rime-stroke
 if ($LASTEXITCODE -ne 0) { throw "plum rime-install failed with exit code $LASTEXITCODE" }
 
 # installer payload extras (previously done by build.bat :build_data)
