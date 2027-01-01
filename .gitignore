@@ -28,6 +28,8 @@ compile_commands.json
 /output/data/essay.txt
 /output/data/opencc/
 /output/data/*.yaml
+!/output/data/weasel.yaml
+!/output/data/weasel.custom.yaml
 /output/archives
 /include/glog
 /include/rime*.h

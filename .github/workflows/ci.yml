@@ -61,11 +61,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           .\get-rime.ps1 -use dev
 
-      - name: Build data
+      - name: Build IrisWu Rime data (prebuilt)
         shell: pwsh
+        env:
+          IRIS_DATA_TAG: v1.2.3
         run: |
           $ErrorActionPreference = 'Stop'
-          .\build.bat data
+          .\scripts\build-iris-data.ps1
 
       - name: Build IrisWu TSF & binaries
         shell: pwsh

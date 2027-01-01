@@ -1,117 +1,63 @@
-﻿【小狼毫】輸入法
-================
+﻿# 小鸢吴语输入法 Windows 版（Iris Shanghainese Keyboard for Windows）
 
-基於 中州韻輸入法引擎／Rime Input Method Engine 等開源技術
+基于 [中州韻輸入法引擎／Rime](https://github.com/rime) 与 [【小狼毫】Weasel](https://github.com/rime/weasel)（GPL-3.0）深度定制的独立 Windows 发行版，
+与 [小鸢吴语输入法Android版（fcitx5-iris）](https://github.com/SiqYin/fcitx5-iris)、
+[小鸢吴语输入法Apple版（hamster-iris）](https://github.com/SiqYin/hamster-iris) 三端同源、同数据。
 
-式恕堂 版權所無
+- 方案数据与 Android 版 v1.2.3 / Apple 版 v0.2.3 逐字节一致：吴语·苏沪混合腔（`wugniu_suwu`，默认）与 吴语拼音文（`wugniu_lumozy`），
+  含全量搜狗共享词表（104 万词条，CI 预编译）、`opencc/`（含雪萤汉字表）、`lua/lumozy.lua` 全读音展开与 `wugniu_suwu.gram` 语法模型
+- 词库随安装包**预编译**（`data\build`，与安装包内 `rime.dll` 同版本 librime 构建），安装后免手动部署、秒级可用
+- 普通话反查按 `q`，笔画反查按 `x`；方案菜单按 <kbd>Ctrl+`</kbd> 或 <kbd>F4</kbd>
+- 与官方小狼毫完全共存：独立 COM/TSF GUID、命名管道、注册表（`Software\SiqYin\IrisWu`）、用户目录（`%AppData%\IrisWu`），
+  不触碰 `%AppData%\Rime` 与官方小狼毫的任何数据
+- 安装包已用 Authenticode 证书签名（CN=SiqYin），全部 DLL/EXE/安装器均带 SHA-256 时间戳签名
+- 安装器内置简/繁/英/日四语界面；卸载干净无残留
 
-[![Download](https://img.shields.io/github/v/release/rime/weasel)](https://github.com/rime/weasel/releases/latest)
-[![Build status](https://github.com/rime/weasel/actions/workflows/commit-ci.yml/badge.svg)](https://github.com/rime/weasel/actions/workflows/commit-ci.yml)
-[![GitHub Tag](https://img.shields.io/github/tag/rime/weasel.svg)](https://github.com/rime/weasel)
+## 安装
 
-授權條款：GPLv3
+1. 从 [Releases](https://github.com/SiqYin/weasel-iris/releases) 下载 `IrisWu-Windows-0.1.0-setup.exe`；
+2. 运行安装（如遇 SmartScreen「未知发布者」提示，选「仍要运行」——安装包已签名，该提示源于自签证书）；
+3. 在系统设置的「语言和区域 → 输入法」中添加「小鸢吴语」即可输入。
 
-項目主頁：https://rime.im
+## 使用与定制
 
-您可能還需要 RIME 用於其他操作系統的發行版：
+- 用户词库与配置位于 `%AppData%\IrisWu`（开始菜单 » 小鸢吴语输入法 可打开「用户文件夹」）
+- 修改词库或配置后须「重新部署」方可生效；定製 Rime 的方法請參考 Wiki [《定製指南》](https://github.com/rime/home/wiki/CustomizationGuide)
 
-  * ibus-rime、fcitx5-rime 或 fcitx-rime 用於 Linux
-  * 【鼠鬚管】用於 macOS （64位）
+## 开发与构建
 
-安裝輸入法
-----------
+- 与上游 `rime/weasel` 保持同步；本地差异集中在：全量品牌隔离（IrisWu）、签名 CI（`.github/workflows/ci.yml`）、
+  吴语方案数据预编译（`scripts/build-iris-data.ps1`，数据源为 [SiqYin/fcitx5-iris](https://github.com/SiqYin/fcitx5-iris) 指定 tag）
+- 构建命令与上游一致：`build.bat`（Boost、librime、TSF/DLL、NSIS 安装器）；CI 全流程见 Actions
 
-本品適用於 Windows 8.1 ~ Windows 11
-
-初次安裝時，安裝程序將顯示「安裝選項」對話框。
-
-若要將【小狼毫】註冊到繁體中文（臺灣）鍵盤佈局，請在「輸入語言」欄選擇「中文（臺灣）」，再點擊「安裝」按鈕。
-
-安裝完成後，仍可由開始菜單打開「安裝選項」更改輸入語言。
-
-使用輸入法
-----------
-
-選取輸入法指示器菜單裏的【中】字樣圖標，開始用小狼毫寫字。
-
-可通過快捷鍵 <kbd>Ctrl+`</kbd> 或 <kbd>F4</kbd> 呼出方案選單、切換輸入方式。
-
-定製輸入法
-----------
-
-通過 開始菜單 » 小狼毫輸入法 訪問設定工具及常用位置。
-
-用戶詞庫、配置文件位於 `%AppData%\Rime`，可通過菜單中的「用戶文件夾」打開。高水平玩家調教 Rime 輸入法常會用到。
-
-修改詞庫、配置文件後，須「重新部署」方可生效。
-
-定製 Rime 的方法，請參考 Wiki [《定製指南》](https://github.com/rime/home/wiki/CustomizationGuide)。如需定製 Weasel 獨有的樣式和行為，請參考本倉庫 [Wiki 頁面](https://github.com/rime/weasel/wiki)。
-
-致謝
-----
+## 致谢
 
 ### 輸入方案設計：
 
-  * 【朙月拼音】系列及【八股文】詞典
-    - 部分數據來源於 CC-CEDICT、Android 拼音、新酷音、opencc 等開源項目
-    - 維護者：佛振、瑾昀
-  * 【注音／地球拼音】
-    - 維護者：佛振、瑾昀
-  * 【倉頡五代】
-    - 發明人：朱邦復先生
-    - 碼表源自 www.chinesecj.com
-    - 構詞碼表作者：惜緣
+* [吴语学堂](https://www.wugniu.com/)、予安（蘇州吳語拼音方案原版）、雪心居士 / Shin Zoqchiuq（schema）
+* 雪螢SiqYin（小鸢定制、搜狗词表整理、雪萤汉字表）
 
-  【五笔】【粵拼】【上海／蘇州吳語】【中古漢語拼音】【國際音標】等衆多方案
-  不再以安裝包預裝形式提供。可由 <https://github.com/rime/plum> 下載安裝。
+### 程序設計（小狼毫）：
 
-### 程序設計：
-
-  * [佛振](https://github.com/lotem)
-  * [鄒旭](https://github.com/zouxu09)
-  * [Xiangyan Sun](https://github.com/wishstudio)
-  * [Prcuvu](https://github.com/Prcuvu)
-  * [nameoverflow](https://github.com/nameoverflow)
-  * [fxliang](https://github.com/fxliang)
-  * [Azuk 443](https://github.com/determ1ne)
-
-  查看更多 [代碼貢獻者](https://github.com/rime/weasel/graphs/contributors)
-
-### 美術：
-
-  * 圖標設計／[Patricivs](https://github.com/Patricivs)
-  * 配色方案／Aben、P1461、Patricivs、skoj、佛振、五磅兔
+* [佛振](https://github.com/lotem)、[鄒旭](https://github.com/zouxu09)、[Xiangyan Sun](https://github.com/wishstudio)、[Prcuvu](https://github.com/Prcuvu)、[nameoverflow](https://github.com/nameoverflow)、[fxliang](https://github.com/fxliang)、[Azuk 443](https://github.com/determ1ne) 等更多[代碼貢獻者](https://github.com/rime/weasel/graphs/contributors)
 
 ### 本品引用了以下開源軟件：
 
-  * [Boost C++ Libraries](http://www.boost.org/) (Boost Software License)
-  * [curl](https://curl.haxx.se/) (MIT/X derivate license)
-  * [google-glog](https://github.com/google/glog) (BSD 3-Clause License)
-  * [Google Test](https://github.com/google/googletest) (BSD 3-Clause License)
-  * [LevelDB](https://github.com/google/leveldb) (BSD 3-Clause License)
-  * [librime](https://github.com/rime/librime) (BSD 3-Clause License)
-  * [marisa-trie](https://github.com/s-yata/marisa-trie) (BSD 2-Clause License, LGPL 2.1)
-  * [OpenCC / 開放中文轉換](https://github.com/BYVoid/OpenCC) (Apache License 2.0)
-  * [plum](https://github.com/rime/plum) (GNU Lesser General Public License v3.0)
-  * [WinSparkle](https://github.com/vslavik/winsparkle) (MIT License)
-  * [yaml-cpp](https://github.com/jbeder/yaml-cpp) (MIT License)
-  * [7-Zip](https://www.7-zip.org) (GNU LGPLv2.1+ with unRAR restriction)
+* [Boost C++ Libraries](http://www.boost.org/) (Boost Software License)
+* [curl](https://curl.haxx.se/) (MIT/X derivate license)
+* [google-glog](https://github.com/google/glog) (BSD 3-Clause License)
+* [LevelDB](https://github.com/google/leveldb) (BSD 3-Clause License)
+* [librime](https://github.com/rime/librime) (BSD 3-Clause License)
+* [marisa-trie](https://github.com/s-yata/marisa-trie) (BSD 2-Clause License, LGPL 2.1)
+* [OpenCC / 開放中文轉換](https://github.com/BYVoid/OpenCC) (Apache License 2.0)
+* [plum](https://github.com/rime/plum) (GNU Lesser General Public License v3.0)
+* [yaml-cpp](https://github.com/jbeder/yaml-cpp) (MIT License)
+* [7-Zip](https://www.7-zip.org) (GNU LGPLv2.1+ with unRAR restriction)
 
 問題與反饋
 ----------
 
-發現程序有 bug，請到 GitHub 反饋
-<https://github.com/rime/weasel/issues>
+小鸢吴语输入法的问题请到 <https://github.com/SiqYin/weasel-iris/issues> 反饋；
+Rime 引擎本身的問題請到 <https://github.com/rime/weasel/issues> 或 <https://github.com/rime/home/issues>。
 
-歡迎提交 pull request
-<https://github.com/rime/weasel/pulls>
-
-Rime 輸入法（不限於 Windows 平臺）功能、使用方法與配置相關的問題，請反饋到
-<https://github.com/rime/home/issues>
-
-聯繫方式
---------
-
-技術交流，歡迎光臨 [Rime 代碼之家](https://github.com/rime/home)，或致信 Rime 開發者 <rimeime@gmail.com>
-
-謝謝！
+授權條款：GPLv3（继承自 rime/weasel）

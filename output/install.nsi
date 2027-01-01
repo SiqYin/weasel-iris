@@ -1,4 +1,4 @@
-﻿﻿; Iris Shanghainese Keyboard (小鸢吴语输入法 Windows 版) installation script
+﻿; Iris Shanghainese Keyboard (小鸢吴语输入法 Windows 版) installation script
 !include FileFunc.nsh
 !include LogicLib.nsh
 !include MUI2.nsh
@@ -276,10 +276,18 @@ program_files:
   File "data\*.yaml"
   File /nonfatal "data\*.txt"
   File /nonfatal "data\*.gram"
+  File /nonfatal "data\*.ico"
+  ; lua scripts (lumozy.lua etc.)
+  SetOutPath $INSTDIR\data\lua
+  File /nonfatal "data\lua\*.*"
+  ; prebuilt Rime dictionaries (免首启编译)
+  SetOutPath $INSTDIR\data\build
+  File /nonfatal /x "*.table.txt" "data\build\*.*"
   ; opencc data files
   SetOutPath $INSTDIR\data\opencc
   File "data\opencc\*.json"
   File "data\opencc\*.ocd*"
+  File /nonfatal "data\opencc\*.txt"
 
   SetOutPath $INSTDIR
 
@@ -375,6 +383,8 @@ Section "Uninstall"
   Delete  "$INSTDIR\data\opencc\*.*"
   Delete  "$INSTDIR\data\*.*"
   Delete  "$INSTDIR\*.*"
+  RMDir /r "$INSTDIR\data\lua"
+  RMDir /r "$INSTDIR\data\build"
   RMDir  "$INSTDIR\data\opencc"
   RMDir  "$INSTDIR\data"
   RMDir  "$INSTDIR"
